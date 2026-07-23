@@ -1,7 +1,8 @@
 import DOMPurify from 'dompurify'
-import hl from 'highlight.js'
+import hl from 'highlight.js/lib/core'
 import MarkdownIt from 'markdown-it'
 import Token from 'markdown-it/lib/token.mjs'
+import type { LanguageFn } from 'highlight.js'
 import type { HeadingItem } from '@/types'
 
 function escapeHtml(value: string): string {
@@ -11,10 +12,57 @@ function escapeHtml(value: string): string {
 const taskListMarker = /^\[([ xX])\]\s+/
 
 const languageAliases: Record<string, string> = {
-  bat: 'dos', cmd: 'dos', cs: 'csharp', docker: 'dockerfile', dotnet: 'csharp',
+  bat: 'dos', c: 'c', cc: 'cpp', cmd: 'dos', cs: 'csharp', docker: 'dockerfile', dotnet: 'csharp',
+  fs: 'fsharp', golang: 'go', hs: 'haskell', java: 'java', jsx: 'javascript',
   htm: 'xml', html: 'xml', js: 'javascript', kt: 'kotlin', ps1: 'powershell',
-  py: 'python', rb: 'ruby', shell: 'bash', sh: 'bash', svg: 'xml', ts: 'typescript',
-  yml: 'yaml', zsh: 'bash',
+  py: 'python', rb: 'ruby', rs: 'rust', shell: 'bash', sh: 'bash', svg: 'xml',
+  ts: 'typescript', tsx: 'typescript', vue: 'xml', yml: 'yaml', zsh: 'bash',
+}
+
+type LanguageModule = { default: LanguageFn }
+const languageModules = import.meta.glob<LanguageModule>([
+  '../../node_modules/highlight.js/es/languages/*.js',
+  '!../../node_modules/highlight.js/es/languages/*.js.js',
+])
+const languageLoaders = new Map(
+  Object.entries(languageModules).map(([path, loader]) => [
+    path.slice(path.lastIndexOf('/') + 1, -3),
+    loader,
+  ]),
+)
+const languagePromises = new Map<string, Promise<boolean>>()
+
+function resolveLanguage(language: string): string {
+  const normalized = language.trim().toLowerCase()
+  return languageAliases[normalized] ?? normalized
+}
+
+async function loadLanguage(language: string): Promise<boolean> {
+  const resolvedLanguage = resolveLanguage(language)
+  if (!resolvedLanguage || hl.getLanguage(resolvedLanguage)) return false
+
+  const existing = languagePromises.get(resolvedLanguage)
+  if (existing) return existing
+
+  const loader = languageLoaders.get(resolvedLanguage)
+  if (!loader) return false
+
+  const promise = loader()
+    .then((module) => {
+      hl.registerLanguage(resolvedLanguage, module.default)
+      return true
+    })
+    .catch(() => false)
+  languagePromises.set(resolvedLanguage, promise)
+  return promise
+}
+
+export async function loadMarkdownLanguages(source: string): Promise<boolean> {
+  const languages = new Set<string>()
+  const fencePattern = /^ {0,3}(?:`{3,}|~{3,})\s*([^\s`~]+)/gm
+  for (const match of source.matchAll(fencePattern)) languages.add(match[1])
+  const loaded = await Promise.all([...languages].map(loadLanguage))
+  return loaded.some(Boolean)
 }
 
 const md: MarkdownIt = new MarkdownIt({
@@ -35,7 +83,7 @@ md.renderer.rules.table_close = () => '</table></div>\n'
 
 function renderCodeBlock(code: string, info: string, sourceLine?: number): string {
   const requestedLanguage = info.trim().split(/\s+/, 1)[0]?.toLowerCase() ?? ''
-  const resolvedLanguage = languageAliases[requestedLanguage] ?? requestedLanguage
+  const resolvedLanguage = resolveLanguage(requestedLanguage)
   const languageLabel = escapeHtml(requestedLanguage || 'text')
   const isSupported = Boolean(resolvedLanguage && hl.getLanguage(resolvedLanguage))
   const highlighted = isSupported

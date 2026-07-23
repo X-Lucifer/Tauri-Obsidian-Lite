@@ -1,7 +1,7 @@
-import { computed, readonly, shallowRef } from 'vue'
+import { computed, readonly, shallowRef, watch } from 'vue'
 import type { AppSettings, DocumentTab, FileNode, OpenedFile, ThemeMode, ThemePreference, ViewMode } from '@/types'
 import { createMarkdownFile, getLaunchMarkdownFile, openMarkdownFile, openMarkdownFolder, readMarkdownFile, saveMarkdownFile } from '@/services/native'
-import { renderMarkdown } from '@/utils/markdown'
+import { loadMarkdownLanguages, renderMarkdown } from '@/utils/markdown'
 import { fontStack } from '@/settings'
 
 const welcome = `# 欢迎使用 Obsidian-Lite
@@ -55,6 +55,7 @@ export function useMarkdownWorkspace() {
   const busy = shallowRef(false)
   const error = shallowRef('')
   const notice = shallowRef('')
+  const highlightRevision = shallowRef(0)
   const systemThemeQuery = matchMedia('(prefers-color-scheme: dark)')
   const themePreference = shallowRef<ThemePreference>('system')
   const theme = shallowRef<ThemeMode>(systemThemeQuery.matches ? 'dark' : 'light')
@@ -68,7 +69,10 @@ export function useMarkdownWorkspace() {
     content: activeTab.value.content,
   }))
   const content = computed(() => activeTab.value.content)
-  const renderedDocument = computed(() => renderMarkdown(content.value))
+  const renderedDocument = computed(() => {
+    void highlightRevision.value
+    return renderMarkdown(content.value)
+  })
   const isDirty = computed(() => activeTab.value.content !== activeTab.value.savedContent)
   const canSave = computed(() => Boolean(activeTab.value.path))
   const hasFolder = computed(() => folderRoot.value !== null)
@@ -83,6 +87,12 @@ export function useMarkdownWorkspace() {
   systemThemeQuery.addEventListener('change', (event) => {
     if (themePreference.value === 'system') setResolvedTheme(event.matches ? 'dark' : 'light')
   })
+
+  watch(content, async (source, _previousSource, onCleanup) => {
+    let cancelled = false
+    onCleanup(() => { cancelled = true })
+    if (await loadMarkdownLanguages(source) && !cancelled) highlightRevision.value += 1
+  }, { immediate: true })
 
   function setResolvedTheme(value: ThemeMode) {
     theme.value = value
