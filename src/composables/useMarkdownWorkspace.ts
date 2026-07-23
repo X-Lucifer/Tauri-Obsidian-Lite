@@ -39,8 +39,16 @@ const idleTab = (showWelcome: boolean): WorkspaceTab => ({
   savedContent: showWelcome ? welcome : '',
 })
 
+function normalizedPath(path: string): string {
+  return path.replaceAll('\\', '/').replace(/\/+$/, '').toLocaleLowerCase()
+}
+
 function fileTabId(path: string): string {
-  return `file:${path.replaceAll('\\', '/').toLocaleLowerCase()}`
+  return `file:${normalizedPath(path)}`
+}
+
+function isPathInsideFolder(path: string, folderPath: string): boolean {
+  return normalizedPath(path).startsWith(`${normalizedPath(folderPath)}/`)
 }
 
 export function useMarkdownWorkspace() {
@@ -212,27 +220,34 @@ export function useMarkdownWorkspace() {
     })
   }
 
+  function removeTabs(ids: ReadonlySet<string>) {
+    const activeIndex = tabs.value.findIndex((tab) => tab.id === activeTabId.value)
+    const activeTabRemoved = ids.has(activeTabId.value)
+    const nextTabs = tabs.value.filter((tab) => !ids.has(tab.id))
+
+    if (nextTabs.length === 0) {
+      const nextWelcome = idleTab(showWelcomePage.value)
+      tabs.value = [nextWelcome]
+      activeTabId.value = nextWelcome.id
+      return
+    }
+
+    tabs.value = nextTabs
+    if (activeTabRemoved) {
+      activeTabId.value = nextTabs[Math.min(Math.max(activeIndex, 0), nextTabs.length - 1)].id
+    }
+  }
+
   function closeTab(id: string) {
-    const index = tabs.value.findIndex((tab) => tab.id === id)
-    if (index < 0) return
-    const tab = tabs.value[index]
+    const tab = tabs.value.find((item) => item.id === id)
+    if (!tab) return
     if (!tab.path) return
     if (tab.content !== tab.savedContent) {
       activeTabId.value = tab.id
       if (!window.confirm(`${tab.name} 还有未保存的修改，确定要放弃修改并关闭吗？`)) return
     }
 
-    const nextTabs = tabs.value.filter((item) => item.id !== id)
-    if (nextTabs.length === 0) {
-      const nextWelcome = idleTab(showWelcomePage.value)
-      tabs.value = [nextWelcome]
-      activeTabId.value = nextWelcome.id
-    } else {
-      tabs.value = nextTabs
-      if (activeTabId.value === id) {
-        activeTabId.value = nextTabs[Math.min(index, nextTabs.length - 1)].id
-      }
-    }
+    removeTabs(new Set([id]))
     error.value = ''
   }
 
@@ -246,10 +261,21 @@ export function useMarkdownWorkspace() {
   }
 
   function closeFolder() {
-    if (!folderRoot.value) return
+    const root = folderRoot.value
+    if (!root) return
+
+    const folderTabs = tabs.value.filter((tab) => tab.path && isPathInsideFolder(tab.path, root.path))
+    const dirtyTabs = folderTabs.filter((tab) => tab.content !== tab.savedContent)
+    if (dirtyTabs.length > 0 && !window.confirm(
+      `${dirtyTabs.length} 个标签页还有未保存的修改，确定要放弃修改并关闭当前文件夹吗？`,
+    )) return
+
+    removeTabs(new Set(folderTabs.map((tab) => tab.id)))
     folderRoot.value = null
     sidebarOpen.value = false
-    notice.value = '已关闭当前文件夹，已打开的标签页仍然保留'
+    notice.value = folderTabs.length > 0
+      ? `已关闭当前文件夹及其 ${folderTabs.length} 个标签页`
+      : '已关闭当前文件夹'
     window.setTimeout(() => { notice.value = '' }, 2200)
   }
 

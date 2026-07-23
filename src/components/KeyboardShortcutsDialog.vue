@@ -27,7 +27,7 @@ const groups = computed(() => shortcutGroups.map((group) => ({
           <span class="eyebrow">Quick reference</span>
           <h2 id="shortcut-title">键盘快捷键</h2>
         </div>
-        <button ref="closeButton" class="close-button" aria-label="关闭快捷键说明" @click="emit('close')"><X :size="17" /></button>
+        <button ref="closeButton" class="close-button" aria-label="关闭" @click="emit('close')"><X :size="17" /></button>
       </header>
 
       <div class="shortcut-groups">

@@ -22,7 +22,7 @@ onMounted(async () => {
 <template>
   <div class="about-backdrop" @click.self="emit('close')">
     <section class="about-dialog" role="dialog" aria-modal="true" aria-labelledby="about-title">
-      <button ref="closeButton" class="close-button" aria-label="关闭关于窗口" @click="emit('close')"><X :size="17" /></button>
+      <button ref="closeButton" class="close-button" aria-label="关闭" @click="emit('close')"><X :size="17" /></button>
 
       <img class="about-logo" :src="obsidianLogo" alt="" />
       <span class="eyebrow">Local Markdown workspace</span>
@@ -36,8 +36,8 @@ onMounted(async () => {
 
       <div class="technology-list" aria-label="核心技术">
         <span>Tauri 2</span><span>Rust</span><span>Vue 3</span><span>CodeMirror 6</span><span>markdown-it</span>
-        <p class="summary"><a :href="profileUrl" @click.prevent="openExternalUrl(profileUrl)">{{ profileUrl }}</a></p>
       </div>
+      <p class="summary profile-link"><a :href="profileUrl" @click.prevent="openExternalUrl(profileUrl)">{{ profileUrl }}</a></p>
 
       <p class="trademark-note">独立项目, 与 Obsidian 官方没有隶属关系</p>
       <footer><ShieldCheck :size="15" /><span>离线预览编辑, 无需网络支持</span></footer>
@@ -56,8 +56,9 @@ h2 { margin: .35rem 0 .45rem; font-size: 1.45rem; letter-spacing: -.03em; }
 .summary { margin: 0 auto 1.35rem; max-width: 300px; color: var(--text-muted); font-size: .76rem; line-height: 1.65; }
 .version-row { display: flex; align-items: center; justify-content: space-between; padding: .7rem .85rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-muted); font-family: var(--font-mono); font-size: .65rem; }
 .version-row strong { color: var(--text-secondary); font-weight: 600; }
-.technology-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: .9rem 0 1.25rem; }
+.technology-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: .9rem 0 .65rem; }
 .technology-list span { padding: .3rem .48rem; border: 1px solid var(--border-subtle); border-radius: 999px; color: var(--text-muted); font-family: var(--font-mono); font-size: .57rem; }
+.profile-link { margin-bottom: 1.25rem; }
 .trademark-note { margin: -.35rem 0 1rem; color: var(--text-faint); font-size: .58rem; line-height: 1.5; }
 footer { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: 0 -2rem -1.25rem; padding: .8rem 1rem; border-top: 1px solid var(--border-subtle); background: var(--surface-sunken); color: var(--text-faint); font-size: .63rem; }
 footer svg { color: var(--accent-strong); }
