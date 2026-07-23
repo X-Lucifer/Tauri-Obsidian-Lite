@@ -46,5 +46,5 @@ const emit = defineEmits<{ select: [path: string]; openFolder: []; closeFolder: 
 .empty-state button { margin-top: 1rem; padding: .45rem .75rem; border: 1px solid var(--border-default); border-radius: var(--radius-sm); color: var(--accent-strong); background: transparent; font-size: .72rem; }
 .empty-state button:hover { background: var(--accent-soft); }
 .sidebar-footer { height: 36px; display: flex; align-items: center; gap: .45rem; padding: 0 .9rem; border-top: 1px solid var(--border-subtle); color: var(--text-faint); font-size: .62rem; }
-.status-light { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-secondary); box-shadow: 0 0 9px var(--accent-secondary); }
+.status-light { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px color-mix(in srgb, var(--success) 58%, transparent); }
 </style>

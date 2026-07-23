@@ -46,7 +46,7 @@ const popoverId = useId()
   border-radius: 6px;
   background: var(--surface-floating);
   color: var(--text-primary);
-  box-shadow: var(--shadow-glow);
+  box-shadow: var(--shadow-md), inset 0 1px 0 var(--surface-highlight);
   backdrop-filter: var(--glass-filter);
   font-size: .72rem;
   font-weight: 500;
