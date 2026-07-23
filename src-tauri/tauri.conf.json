@@ -34,6 +34,7 @@
     "targets": ["nsis"],
     "publisher": "X Lucifer",
     "copyright": "Copyright © Lucifer. All rights reserved.",
+    "homepage": "https://github.com/X-Lucifer",
     "category": "Productivity",
     "shortDescription": "Lightweight local Markdown reader and editor",
     "longDescription": "一个轻量、离线、专注于本地阅读与写作的 Markdown 桌面应用。",
@@ -59,6 +60,7 @@
         "languages": ["SimpChinese", "English"],
         "displayLanguageSelector": true,
         "installerIcon": "icons/icon.ico",
+        "sidebarImage": "windows/assets/nsis-sidebar.bmp",
         "uninstallerIcon": "icons/icon.ico",
         "template": "windows/installer.nsi"
       }
