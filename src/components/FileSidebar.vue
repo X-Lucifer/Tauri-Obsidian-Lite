@@ -30,7 +30,7 @@ const emit = defineEmits<{ select: [path: string]; openFolder: []; closeFolder: 
 </template>
 
 <style scoped>
-.sidebar { position: relative; z-index: 2; width: 248px; min-width: 248px; height: 100%; display: flex; flex-direction: column; border-right: 1px solid var(--border-default); background: var(--surface-panel); box-shadow: 14px 0 36px var(--chrome-shadow), inset -1px 0 0 var(--surface-highlight); backdrop-filter: var(--glass-filter); overflow: hidden; }
+.sidebar { position: relative; z-index: 2; width: 248px; min-width: 248px; height: 100%; display: flex; flex-direction: column; border-right: 1px solid var(--border-default); background: var(--surface-panel); overflow: hidden; }
 .sidebar-heading { min-height: 62px; display: flex; align-items: center; justify-content: space-between; padding: .7rem .8rem .65rem 1rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-muted); }
 .sidebar-heading h2 { margin: .12rem 0 0; color: var(--text-primary); font-size: .85rem; font-weight: 700; }
 .sidebar-actions { display: flex; align-items: center; gap: .35rem; }
@@ -40,11 +40,11 @@ const emit = defineEmits<{ select: [path: string]; openFolder: []; closeFolder: 
 .tree-scroll { flex: 1; min-height: 0; padding: .45rem 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; touch-action: pan-y; }
 .tree-root { margin: 0; padding: 0; }
 .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; text-align: center; }
-.empty-icon { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: .8rem; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border-default)); border-radius: 50%; color: var(--accent-strong); background: var(--accent-soft); box-shadow: var(--shadow-glow); }
+.empty-icon { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: .8rem; border: 1px solid var(--border-default); border-radius: 50%; color: var(--accent-strong); background: var(--accent-soft); }
 .empty-state p { margin: 0 0 .35rem; color: var(--text-secondary); font-size: .8rem; font-weight: 650; }
 .empty-state small { color: var(--text-muted); font-size: .68rem; line-height: 1.6; }
 .empty-state button { margin-top: 1rem; padding: .45rem .75rem; border: 1px solid var(--border-default); border-radius: var(--radius-sm); color: var(--accent-strong); background: transparent; font-size: .72rem; }
 .empty-state button:hover { background: var(--accent-soft); }
 .sidebar-footer { height: 36px; display: flex; align-items: center; gap: .45rem; padding: 0 .9rem; border-top: 1px solid var(--border-subtle); color: var(--text-faint); font-size: .62rem; }
-.status-light { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px color-mix(in srgb, var(--success) 58%, transparent); }
+.status-light { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
 </style>

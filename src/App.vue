@@ -323,15 +323,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.app-shell { position: relative; isolation: isolate; height: 100vh; display: grid; grid-template-rows: 38px 54px 36px minmax(0, 1fr); overflow: hidden; outline: none; background: radial-gradient(ellipse 50% 24% at 16% -10%, var(--glow-primary), transparent 74%), radial-gradient(ellipse 42% 22% at 88% -8%, var(--glow-secondary), transparent 76%), var(--app-bg); color: var(--text-primary); }
-.app-shell::after { content: ''; position: absolute; z-index: 100; inset: 0 18% auto; height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); box-shadow: 0 0 10px var(--glow-primary); opacity: .72; pointer-events: none; }
-.workspace { position: relative; min-height: 0; display: flex; background: transparent; overflow: hidden; }
+.app-shell { position: relative; isolation: isolate; height: 100vh; display: grid; grid-template-rows: 38px 54px 36px minmax(0, 1fr); overflow: hidden; outline: none; background: var(--app-bg); color: var(--text-primary); }
+.workspace { position: relative; min-height: 0; display: flex; background: var(--app-bg); overflow: hidden; }
 .document-workspace { height: 100%; flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
-.product-empty-workspace { overflow: auto; background: radial-gradient(circle at 50% 38%, var(--glow-primary), transparent 28%), var(--surface-document); }
+.product-empty-workspace { overflow: auto; background: var(--surface-document); }
 .document-workspace.is-split { grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); }
 .document-workspace > * { min-height: 0; }
-.split-divider { background: linear-gradient(180deg, transparent, var(--border-default) 18%, var(--accent) 50%, var(--border-default) 82%, transparent); box-shadow: 0 0 8px var(--glow-primary); }
-.toast { position: fixed; z-index: 20; right: 1rem; bottom: 1rem; max-width: min(420px, calc(100vw - 2rem)); min-height: 38px; display: flex; align-items: center; gap: .55rem; padding: .55rem .75rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border-default)); border-radius: var(--radius-md); background: var(--surface-floating); color: var(--accent-strong); box-shadow: var(--shadow-glow); backdrop-filter: var(--glass-filter); font-size: .75rem; }
+.split-divider { background: var(--border-default); }
+.toast { position: fixed; z-index: 20; right: 1rem; bottom: 1rem; max-width: min(420px, calc(100vw - 2rem)); min-height: 38px; display: flex; align-items: center; gap: .55rem; padding: .55rem .75rem; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-floating); color: var(--accent-strong); box-shadow: var(--shadow-md); font-size: .75rem; }
 .toast--loading { color: var(--text-secondary); }
 .toast--error { border-color: color-mix(in srgb, var(--danger) 45%, var(--border-default)); color: var(--danger); }
 .toast--error span { flex: 1; }

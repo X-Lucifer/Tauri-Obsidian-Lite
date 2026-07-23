@@ -103,18 +103,18 @@ const modes: Array<{ value: ViewMode; label: string; shortcut: string; icon: typ
 </template>
 
 <style scoped>
-.toolbar { position: relative; z-index: 6; height: 54px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; padding: 0 .75rem; background: var(--surface-chrome); border-bottom: 1px solid var(--border-default); box-shadow: 0 10px 32px var(--chrome-shadow), inset 0 1px 0 var(--surface-highlight); backdrop-filter: var(--glass-filter); }
+.toolbar { position: relative; z-index: 6; height: 54px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; padding: 0 .75rem; background: var(--surface-chrome); border-bottom: 1px solid var(--border-default); }
 .toolbar-group { display: flex; align-items: center; gap: .25rem; min-width: 0; }
 .toolbar-group--end { justify-content: flex-end; }
 .divider { width: 1px; height: 20px; margin: 0 .35rem; background: var(--border-default); }
 .icon-button, .mode-button { border: 0; color: var(--text-secondary); background: transparent; transition: color .16s ease, background-color .16s ease, transform .16s ease; }
 .icon-button { width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--radius-sm); }
 .icon-button:hover:not(:disabled) { color: var(--text-primary); }
-.icon-button:hover:not(:disabled) svg { filter: drop-shadow(0 0 5px var(--glow-primary)); }
-.icon-button.active { color: var(--accent-strong); background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 12px var(--glow-primary); }
+.icon-button:hover:not(:disabled) { background: var(--surface-hover); }
+.icon-button.active { color: var(--accent-strong); background: var(--accent-soft); }
 .icon-button:disabled { opacity: .38; cursor: not-allowed; }
-.view-switcher { display: flex; align-items: center; padding: 3px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-sunken); box-shadow: inset 0 1px 4px color-mix(in srgb, var(--chrome-shadow) 65%, transparent), 0 1px 0 var(--surface-highlight); }
+.view-switcher { display: flex; align-items: center; padding: 3px; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-sunken); }
 .mode-button { height: 30px; display: inline-flex; align-items: center; gap: .4rem; padding: 0 .7rem; border-radius: 6px; font-size: .74rem; }
-.mode-button.active { color: var(--accent-strong); background: var(--surface-raised); box-shadow: var(--shadow-xs), inset 0 -2px 0 color-mix(in srgb, var(--accent) 72%, transparent); }
+.mode-button.active { color: var(--accent-strong); background: var(--surface-raised); box-shadow: var(--shadow-xs); }
 @media (max-width: 620px) { .folder-close-action, .divider, .mode-button span { display: none; } .mode-button { padding: 0 .6rem; } .toolbar { gap: .35rem; padding: 0 .4rem; } }
 </style>

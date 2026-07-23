@@ -59,7 +59,7 @@ h2 { margin: .35rem 0 .45rem; font-size: 1.45rem; letter-spacing: -.03em; }
 .technology-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: .9rem 0 1.25rem; }
 .technology-list span { padding: .3rem .48rem; border: 1px solid var(--border-subtle); border-radius: 999px; color: var(--text-muted); font-family: var(--font-mono); font-size: .57rem; }
 .trademark-note { margin: -.35rem 0 1rem; color: var(--text-faint); font-size: .58rem; line-height: 1.5; }
-footer { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: 0 -2rem -1.25rem; padding: .8rem 1rem; border-top: 1px solid var(--border-subtle); background: color-mix(in srgb, var(--surface-sunken) 74%, transparent); color: var(--text-faint); font-size: .63rem; }
+footer { display: flex; align-items: center; justify-content: center; gap: .4rem; margin: 0 -2rem -1.25rem; padding: .8rem 1rem; border-top: 1px solid var(--border-subtle); background: var(--surface-sunken); color: var(--text-faint); font-size: .63rem; }
 footer svg { color: var(--accent-strong); }
 @media (max-width: 520px) { .about-backdrop { padding: 1rem; } .about-dialog { padding-inline: 1.4rem; } footer { margin-inline: -1.4rem; } }
 </style>

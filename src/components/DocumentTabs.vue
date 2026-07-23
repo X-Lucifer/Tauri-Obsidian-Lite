@@ -39,15 +39,15 @@ const emit = defineEmits<{
 </template>
 
 <style scoped>
-.tab-strip { position: relative; z-index: 4; min-width: 0; height: 36px; display: flex; align-items: stretch; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--border-default); background: var(--surface-chrome); box-shadow: 0 7px 24px var(--chrome-shadow); backdrop-filter: var(--glass-filter); scrollbar-width: thin; }
+.tab-strip { position: relative; z-index: 4; min-width: 0; height: 36px; display: flex; align-items: stretch; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid var(--border-default); background: var(--surface-chrome); scrollbar-width: thin; }
 .tab-item { position: relative; min-width: 112px; max-width: 220px; display: flex; align-items: center; border-right: 1px solid var(--border-subtle); color: var(--text-muted); background: var(--surface-sunken); }
-.tab-item.active { color: var(--text-primary); background: var(--surface-document); box-shadow: inset 0 1px 0 var(--surface-highlight); }
-.tab-item.active::after { content: ''; position: absolute; inset: auto 12% 0; height: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent); box-shadow: 0 0 8px var(--glow-primary); }
+.tab-item.active { color: var(--text-primary); background: var(--surface-document); }
+.tab-item.active::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--accent); }
 .tab-main { min-width: 0; height: 100%; flex: 1; display: flex; align-items: center; gap: .4rem; padding: 0 .35rem 0 .7rem; border: 0; background: transparent; color: inherit; font-size: .68rem; text-align: left; }
 .tab-main svg { flex: 0 0 auto; color: var(--text-faint); }
 .tab-item.active .tab-main svg { color: var(--accent-strong); }
 .tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dirty-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.dirty-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); }
 .tab-close { width: 28px; height: 28px; flex: 0 0 auto; display: grid; place-items: center; margin-right: .2rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-faint); opacity: 0; }
 .tab-item:hover .tab-close, .tab-item.active .tab-close, .tab-close:focus-visible { opacity: 1; }
 .tab-close:hover { color: var(--text-primary); background: var(--surface-hover); }

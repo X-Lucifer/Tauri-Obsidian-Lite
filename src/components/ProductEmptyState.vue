@@ -43,11 +43,11 @@ onMounted(async () => {
 
 <style scoped>
 .product-empty { width: min(520px, calc(100% - 3rem)); margin: auto; padding: 2rem 0; color: var(--text-primary); text-align: center; }
-.product-logo { display: block; width: 76px; height: 76px; margin: 0 auto 1rem; object-fit: contain; filter: drop-shadow(0 0 16px var(--glow-primary)) drop-shadow(0 10px 24px var(--chrome-shadow)); }
+.product-logo { display: block; width: 76px; height: 76px; margin: 0 auto 1rem; object-fit: contain; }
 .product-type { margin: 0; color: var(--accent-strong); font-family: var(--font-mono); font-size: .58rem; font-weight: 650; letter-spacing: .14em; }
 h1 { margin: .45rem 0 .55rem; font-size: 1.7rem; letter-spacing: -.035em; }
 .product-summary { max-width: 390px; margin: 0 auto 1.5rem; color: var(--text-muted); font-size: .78rem; line-height: 1.75; }
-.product-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-sunken); box-shadow: var(--shadow-md), inset 0 1px 0 var(--surface-highlight); backdrop-filter: var(--glass-filter); overflow: hidden; }
+.product-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-sunken); overflow: hidden; }
 .product-meta div { min-width: 0; padding: .8rem .7rem; }
 .product-meta div + div { border-left: 1px solid var(--border-subtle); }
 .product-meta dt { margin-bottom: .35rem; color: var(--text-faint); font-size: .61rem; }

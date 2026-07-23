@@ -25,15 +25,15 @@ const props = defineProps<{ fileName: string; dirty: boolean }>()
 </template>
 
 <style scoped>
-.titlebar { position: relative; z-index: 7; height: 38px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid var(--border-subtle); background: var(--surface-chrome); box-shadow: inset 0 1px 0 var(--surface-highlight); backdrop-filter: var(--glass-filter); user-select: none; }
+.titlebar { position: relative; z-index: 7; height: 38px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid var(--border-subtle); background: var(--surface-chrome); user-select: none; }
 .brand { display: flex; align-items: center; gap: .55rem; padding-left: .75rem; min-width: 0; }
-.brand-mark { width: 22px; height: 22px; object-fit: contain; filter: drop-shadow(0 0 8px var(--glow-primary)); }
+.brand-mark { width: 22px; height: 22px; object-fit: contain; }
 .brand-name { color: var(--text-secondary); font-size: .72rem; font-weight: 600; letter-spacing: .01em; }
 .document-title { display: flex; align-items: center; gap: .45rem; max-width: 40vw; color: var(--text-muted); font-size: .73rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dirty-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); box-shadow: 0 0 9px var(--accent); }
+.dirty-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); }
 .window-actions { justify-self: end; display: flex; height: 100%; }
 .window-button { width: 46px; height: 100%; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-muted); }
-.window-button:hover { background: color-mix(in srgb, var(--surface-hover) 72%, transparent); color: var(--text-primary); }
+.window-button:hover { background: var(--surface-hover); color: var(--text-primary); }
 .window-button--close:hover { background: #c42b3a; color: white; }
 @media (max-width: 700px) { .document-title { display: none; } .titlebar { grid-template-columns: 1fr auto; } }
 </style>

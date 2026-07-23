@@ -107,7 +107,7 @@ function save() {
 </template>
 
 <style scoped>
-.settings-backdrop { position: fixed; z-index: 45; inset: 0; display: grid; place-items: center; padding: 1.25rem; background: #00000080; backdrop-filter: blur(4px); }
+.settings-backdrop { position: fixed; z-index: 45; inset: 0; display: grid; place-items: center; padding: 1.25rem; background: #00000080; }
 .settings-dialog { width: min(820px, 100%); max-height: min(780px, calc(100vh - 2.5rem)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-floating); color: var(--text-primary); box-shadow: var(--shadow-lg); }
 .settings-header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .75rem; padding: .85rem 1rem; border-bottom: 1px solid var(--border-default); }
 .settings-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent-strong); }

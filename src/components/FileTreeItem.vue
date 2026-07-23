@@ -32,7 +32,7 @@ const expanded = shallowRef((props.depth ?? 0) < 2)
 .tree-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-row svg { flex: 0 0 auto; }
 .tree-row:hover { background: var(--surface-hover); color: var(--text-primary); }
-.tree-row.active { color: var(--accent-strong); background: linear-gradient(90deg, var(--accent-soft), transparent); box-shadow: inset 2px 0 var(--accent); }
+.tree-row.active { color: var(--text-primary); background: var(--surface-hover); }
 .tree-row--folder { color: var(--text-secondary); font-weight: 650; }
 .chevron { transition: transform .18s ease; }
 .chevron.expanded { transform: rotate(90deg); }

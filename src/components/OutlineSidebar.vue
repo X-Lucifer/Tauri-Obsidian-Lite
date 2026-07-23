@@ -24,7 +24,7 @@ function jumpTo(id: string) {
 </template>
 
 <style scoped>
-.outline { position: relative; z-index: 2; width: 218px; min-width: 218px; height: 100%; display: flex; flex-direction: column; border-left: 1px solid var(--border-default); background: var(--surface-panel); box-shadow: -14px 0 36px var(--chrome-shadow), inset 1px 0 0 var(--surface-highlight); backdrop-filter: var(--glass-filter); }
+.outline { position: relative; z-index: 2; width: 218px; min-width: 218px; height: 100%; display: flex; flex-direction: column; border-left: 1px solid var(--border-default); background: var(--surface-panel); }
 .outline-heading { height: 52px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 1rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: .72rem; font-weight: 700; }
 .outline-heading span { display: inline-flex; align-items: center; gap: .45rem; }
 .outline-heading button { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-faint); }
