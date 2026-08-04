@@ -284,6 +284,7 @@ onBeforeUnmount(() => {
           :html="workspace.document.value.html"
           :file-name="workspace.currentFile.value.name"
           :line-count="sourceLineCount"
+          :theme="workspace.theme.value"
           @scroll-position="syncEditor"
         />
       </div>

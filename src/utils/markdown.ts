@@ -60,7 +60,9 @@ async function loadLanguage(language: string): Promise<boolean> {
 export async function loadMarkdownLanguages(source: string): Promise<boolean> {
   const languages = new Set<string>()
   const fencePattern = /^ {0,3}(?:`{3,}|~{3,})\s*([^\s`~]+)/gm
-  for (const match of source.matchAll(fencePattern)) languages.add(match[1])
+  for (const match of source.matchAll(fencePattern)) {
+    if (match[1].toLowerCase() !== 'mermaid') languages.add(match[1])
+  }
   const loaded = await Promise.all([...languages].map(loadLanguage))
   return loaded.some(Boolean)
 }
@@ -81,8 +83,17 @@ md.renderer.rules.table_open = (tokens: Token[], index: number) => {
 }
 md.renderer.rules.table_close = () => '</table></div>\n'
 
+function renderMermaidBlock(code: string, sourceLine?: number): string {
+  const sourceAttribute = sourceLine === undefined ? '' : ` data-source-line="${sourceLine}"`
+  return `<div class="mermaid-diagram" data-mermaid-diagram${sourceAttribute}>
+    <pre class="mermaid-source"><code>${escapeHtml(code)}</code></pre>
+  </div>\n`
+}
+
 function renderCodeBlock(code: string, info: string, sourceLine?: number): string {
   const requestedLanguage = info.trim().split(/\s+/, 1)[0]?.toLowerCase() ?? ''
+  if (requestedLanguage === 'mermaid') return renderMermaidBlock(code, sourceLine)
+
   const resolvedLanguage = resolveLanguage(requestedLanguage)
   const languageLabel = escapeHtml(requestedLanguage || 'text')
   const isSupported = Boolean(resolvedLanguage && hl.getLanguage(resolvedLanguage))

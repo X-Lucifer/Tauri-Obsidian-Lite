@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
-import type { ScrollSyncPosition } from '@/types'
+import { useMermaidDiagrams } from '@/composables/useMermaidDiagrams'
+import type { ScrollSyncPosition, ThemeMode } from '@/types'
 
-const props = defineProps<{ html: string; fileName: string; lineCount: number }>()
+const props = defineProps<{ html: string; fileName: string; lineCount: number; theme: ThemeMode }>()
 const emit = defineEmits<{ scrollPosition: [position: ScrollSyncPosition] }>()
 const previewScroll = useTemplateRef<HTMLDivElement>('previewScroll')
 let scrollFrame = 0
@@ -98,6 +99,14 @@ function scrollToPosition(position: ScrollSyncPosition) {
   scroller.scrollTop = target
   suppressedScrollTop = scroller.scrollTop
 }
+
+useMermaidDiagrams(previewScroll, {
+  html: () => props.html,
+  theme: () => props.theme,
+  onRendered: () => {
+    if (lastExternalPosition) scrollToPosition(lastExternalPosition)
+  },
+})
 
 defineExpose({
   getScrollPosition: currentScrollPosition,
@@ -201,6 +210,13 @@ async function handlePreviewClick(event: MouseEvent) {
 .markdown-body :deep(.hljs-tag), .markdown-body :deep(.hljs-name), .markdown-body :deep(.hljs-deletion) { color: var(--code-tag); }
 .markdown-body :deep(.hljs-operator) { color: var(--code-operator); }
 .markdown-body :deep(.hljs-punctuation), .markdown-body :deep(.hljs-subst), .markdown-body :deep(.hljs-meta) { color: var(--code-punctuation); }
+.markdown-body :deep(.mermaid-diagram) { margin: 1rem 0; padding: 1rem; overflow: auto hidden; border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-sunken); text-align: center; }
+.markdown-body :deep(.mermaid-diagram svg) { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.markdown-body :deep(.mermaid-source) { padding: .85rem 1rem; text-align: left; }
+.markdown-body :deep(.mermaid-diagram.is-rendered .mermaid-source) { display: none; }
+.markdown-body :deep(.mermaid-rendered) { min-width: max-content; }
+.markdown-body :deep(.mermaid-error) { margin-bottom: .75rem; color: var(--danger); font-family: var(--font-ui); font-size: .75rem; text-align: left; }
+.markdown-body :deep(.mermaid-diagram.has-error) { border-color: color-mix(in srgb, var(--danger) 45%, var(--border-default)); }
 .markdown-body :deep(img) { max-width: 100%; border-radius: var(--radius-md); }
 .markdown-body :deep(hr) { margin: 2.5rem 0; border: 0; border-top: 1px solid var(--border-default); }
 .markdown-body :deep(.table-scroll) { width: 100%; margin: 1rem 0; overflow-x: auto; border: 1px solid var(--border-default); border-radius: var(--radius-md); }
