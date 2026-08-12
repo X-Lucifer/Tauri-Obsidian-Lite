@@ -10,6 +10,8 @@ import { drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutt
 import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import type { ScrollSyncPosition, ThemeMode } from '@/types'
 import { shortcutToCodeMirror } from '@/settings'
+import ZoomControls from '@/components/ZoomControls.vue'
+import { useZoom } from '@/composables/useZoom'
 
 const props = defineProps<{ content: string; theme: ThemeMode; shortcuts: Record<string, string> }>()
 const emit = defineEmits<{
@@ -18,6 +20,7 @@ const emit = defineEmits<{
   scrollPosition: [position: ScrollSyncPosition]
 }>()
 const editorHost = useTemplateRef<HTMLDivElement>('editorHost')
+const { zoomLevel, handleZoomWheel } = useZoom()
 const themeCompartment = new Compartment()
 let view: EditorView | undefined
 let scrollFrame = 0
@@ -251,6 +254,7 @@ onMounted(() => {
     }),
   })
   view.scrollDOM.addEventListener('scroll', handleEditorScroll, { passive: true })
+  view.scrollDOM.addEventListener('wheel', handleZoomWheel)
 })
 
 watch(() => props.content, (value) => {
@@ -265,6 +269,7 @@ watch(() => props.theme, (value) => {
 onBeforeUnmount(() => {
   if (scrollFrame) cancelAnimationFrame(scrollFrame)
   view?.scrollDOM.removeEventListener('scroll', handleEditorScroll)
+  view?.scrollDOM.removeEventListener('wheel', handleZoomWheel)
   view?.destroy()
 })
 </script>
@@ -272,15 +277,16 @@ onBeforeUnmount(() => {
 <template>
   <section class="editor-pane" aria-label="源码">
     <div class="pane-label"><span>Markdown</span><span>UTF-8</span></div>
-    <div ref="editorHost" class="editor-host" />
+    <div ref="editorHost" class="editor-host" :style="{ '--editor-zoom': zoomLevel }" />
+    <ZoomControls />
   </section>
 </template>
 
 <style scoped>
-.editor-pane { height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--editor-bg); }
+.editor-pane { position: relative; height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--editor-bg); }
 .pane-label { height: 34px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 .8rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-faint); font-family: var(--font-mono); font-size: .6rem; letter-spacing: .07em; text-transform: uppercase; }
 .editor-host { flex: 1; min-height: 0; overflow: hidden; }
-.editor-host :deep(.cm-editor) { height: 100%; background: var(--editor-bg); font-family: var(--font-mono); font-size: .82rem; }
+.editor-host :deep(.cm-editor) { height: 100%; background: var(--editor-bg); font-family: var(--font-mono); font-size: .82rem; zoom: var(--editor-zoom, 1); }
 .editor-host :deep(.cm-scroller) { padding: .7rem 0 3rem; line-height: 1.75; overscroll-behavior: contain; scrollbar-gutter: stable; touch-action: pan-y; }
 .editor-host :deep(.cm-content) { padding: 0 1rem; }
 .editor-host :deep(.cm-gutters) { min-width: 46px; padding-left: .25rem; border-right: 1px solid var(--border-subtle); }

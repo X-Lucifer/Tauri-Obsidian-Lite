@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import { useMermaidDiagrams } from '@/composables/useMermaidDiagrams'
+import ZoomControls from '@/components/ZoomControls.vue'
+import { useZoom } from '@/composables/useZoom'
 import type { ScrollSyncPosition, ThemeMode } from '@/types'
 
 const props = defineProps<{ html: string; fileName: string; lineCount: number; theme: ThemeMode }>()
 const emit = defineEmits<{ scrollPosition: [position: ScrollSyncPosition] }>()
 const previewScroll = useTemplateRef<HTMLDivElement>('previewScroll')
+const { zoomLevel, handleZoomWheel } = useZoom()
 let scrollFrame = 0
 let suppressedScrollTop: number | undefined
 let lastExternalPosition: ScrollSyncPosition | undefined
@@ -165,14 +168,15 @@ async function handlePreviewClick(event: MouseEvent) {
 <template>
   <section class="preview-pane" aria-label="Markdown 预览">
     <div class="pane-label"><span>Rendered</span><span>{{ props.fileName }}</span></div>
-    <div ref="previewScroll" class="preview-scroll" @scroll.passive="handlePreviewScroll">
-      <article class="markdown-body" @click="handlePreviewClick" v-html="props.html" />
+    <div ref="previewScroll" class="preview-scroll" @scroll.passive="handlePreviewScroll" @wheel="handleZoomWheel">
+      <article class="markdown-body" :style="{ zoom: zoomLevel }" @click="handlePreviewClick" v-html="props.html" />
     </div>
+    <ZoomControls />
   </section>
 </template>
 
 <style scoped>
-.preview-pane { height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface-document); }
+.preview-pane { position: relative; height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--surface-document); }
 .pane-label { height: 34px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 .9rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-faint); font-family: var(--font-mono); font-size: .6rem; letter-spacing: .07em; text-transform: uppercase; }
 .pane-label span:last-child { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: 0; }
 .preview-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; touch-action: pan-y; }
