@@ -14,6 +14,15 @@ async fn read_markdown_file(path: String) -> Result<OpenedFile, String> {
 }
 
 #[tauri::command]
+async fn resolve_markdown_link(source_path: String, target: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        files::resolve_markdown_link(Path::new(&source_path), &target)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn create_markdown_file(path: String) -> Result<OpenedFile, String> {
     tauri::async_runtime::spawn_blocking(move || files::create_markdown(PathBuf::from(path)))
         .await
@@ -85,6 +94,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             read_markdown_file,
+            resolve_markdown_link,
             create_markdown_file,
             open_markdown_folder,
             save_markdown_file,

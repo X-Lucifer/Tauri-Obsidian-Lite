@@ -35,7 +35,7 @@ interface ScrollSyncController {
   scrollToPosition: (position: ScrollSyncPosition) => void
 }
 const editorPane = useTemplateRef<ScrollSyncController>('editorPane')
-const previewPane = useTemplateRef<ScrollSyncController>('previewPane')
+const previewPane = useTemplateRef<ScrollSyncController & { scrollToAnchor: (id: string) => void }>('previewPane')
 const showEditor = computed(() => workspace.viewMode.value !== 'preview')
 const showPreview = computed(() => workspace.viewMode.value !== 'source')
 const showProductInfo = computed(() => !workspace.currentFile.value.path && workspace.content.value.length === 0)
@@ -48,6 +48,15 @@ function syncPreview(position: ScrollSyncPosition) {
 
 function syncEditor(position: ScrollSyncPosition) {
   if (workspace.viewMode.value === 'split') editorPane.value?.scrollToPosition(position)
+}
+
+async function openPreviewLink(href: string) {
+  const fragment = await workspace.openLink(href)
+  if (fragment == null) return
+  await nextTick()
+  const heading = workspace.document.value.headings.find((item) => item.id === fragment)
+    ?? workspace.document.value.headings.find((item) => item.text.toLocaleLowerCase() === fragment.toLocaleLowerCase())
+  previewPane.value?.scrollToAnchor(heading?.id ?? fragment)
 }
 
 watch(workspace.viewMode, async (mode, previousMode) => {
@@ -285,6 +294,7 @@ onBeforeUnmount(() => {
           :file-name="workspace.currentFile.value.name"
           :line-count="sourceLineCount"
           :theme="workspace.theme.value"
+          @open-link="openPreviewLink"
           @scroll-position="syncEditor"
         />
       </div>

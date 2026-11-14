@@ -6,7 +6,10 @@ import { useZoom } from '@/composables/useZoom'
 import type { ScrollSyncPosition, ThemeMode } from '@/types'
 
 const props = defineProps<{ html: string; fileName: string; lineCount: number; theme: ThemeMode }>()
-const emit = defineEmits<{ scrollPosition: [position: ScrollSyncPosition] }>()
+const emit = defineEmits<{
+  scrollPosition: [position: ScrollSyncPosition]
+  openLink: [href: string]
+}>()
 const previewScroll = useTemplateRef<HTMLDivElement>('previewScroll')
 const { zoomLevel, handleZoomWheel } = useZoom()
 let scrollFrame = 0
@@ -114,7 +117,16 @@ useMermaidDiagrams(previewScroll, {
 defineExpose({
   getScrollPosition: currentScrollPosition,
   scrollToPosition,
+  scrollToAnchor,
 })
+
+function scrollToAnchor(id: string) {
+  const root = previewScroll.value
+  if (!root) return
+  if (!id) root.scrollTop = 0
+  else Array.from(root.querySelectorAll<HTMLElement>('[id]')).find((element) => element.id === id)?.scrollIntoView({ block: 'start' })
+  lastExternalPosition = currentScrollPosition()
+}
 
 watch(() => props.html, async () => {
   await nextTick()
@@ -141,6 +153,15 @@ function fallbackCopy(text: string): boolean {
 async function handlePreviewClick(event: MouseEvent) {
   const target = event.target
   if (!(target instanceof Element)) return
+  const link = target.closest('a[href]')
+  if (link) {
+    if (event.type === 'auxclick' && event.button !== 1) return
+    event.preventDefault()
+    // Read the authored path; the href property resolves relative links against the WebView URL.
+    emit('openLink', link.getAttribute('href') ?? '')
+    return
+  }
+  if (event.type === 'auxclick') return
   const button = target.closest<HTMLButtonElement>('[data-copy-code]')
   if (!button) return
 
@@ -169,7 +190,7 @@ async function handlePreviewClick(event: MouseEvent) {
   <section class="preview-pane" aria-label="Markdown 预览">
     <div class="pane-label"><span>Rendered</span><span>{{ props.fileName }}</span></div>
     <div ref="previewScroll" class="preview-scroll" @scroll.passive="handlePreviewScroll" @wheel="handleZoomWheel">
-      <article class="markdown-body" :style="{ zoom: zoomLevel }" @click="handlePreviewClick" v-html="props.html" />
+      <article class="markdown-body" :style="{ zoom: zoomLevel }" @click="handlePreviewClick" @auxclick="handlePreviewClick" v-html="props.html" />
     </div>
     <ZoomControls />
   </section>

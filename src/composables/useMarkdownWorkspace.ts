@@ -1,7 +1,8 @@
 import { computed, readonly, shallowRef, watch } from 'vue'
 import type { AppSettings, DocumentTab, FileNode, OpenedFile, ThemeMode, ThemePreference, ViewMode } from '@/types'
-import { createMarkdownFile, getLaunchMarkdownFile, openMarkdownFile, openMarkdownFolder, readMarkdownFile, saveMarkdownFile } from '@/services/native'
+import { createMarkdownFile, getLaunchMarkdownFile, openExternalUrl, openMarkdownFile, openMarkdownFolder, readMarkdownFile, resolveMarkdownLink, saveMarkdownFile } from '@/services/native'
 import { loadMarkdownLanguages, renderMarkdown } from '@/utils/markdown'
+import { isExternalLink, parseInternalLink } from '@/utils/links'
 import { fontStack } from '@/settings'
 
 const welcome = `# 欢迎使用 Obsidian-Lite
@@ -147,11 +148,11 @@ export function useMarkdownWorkspace() {
     error.value = ''
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run<T>(action: () => Promise<T>): Promise<T | undefined> {
     busy.value = true
     error.value = ''
     try {
-      await action()
+      return await action()
     } catch (reason) {
       error.value = reason instanceof Error ? reason.message : String(reason)
     } finally {
@@ -196,13 +197,30 @@ export function useMarkdownWorkspace() {
     })
   }
 
-  async function selectFile(path: string) {
+  async function loadFile(path: string) {
     const id = fileTabId(path)
     if (tabs.value.some((tab) => tab.id === id)) {
       setActiveTab(id)
       return
     }
-    await run(async () => setFile(await readMarkdownFile(path)))
+    setFile(await readMarkdownFile(path))
+  }
+
+  async function selectFile(path: string) {
+    await run(() => loadFile(path))
+  }
+
+  async function openLink(href: string): Promise<string | null | undefined> {
+    const sourcePath = activeTab.value.path
+    return run(async () => {
+      if (isExternalLink(href)) {
+        await openExternalUrl(href.trim().startsWith('//') ? `https:${href.trim()}` : href.trim())
+        return null
+      }
+      const { path, fragment } = parseInternalLink(href)
+      if (path) await loadFile(await resolveMarkdownLink(sourcePath, path))
+      return fragment
+    })
   }
 
   async function save() {
@@ -312,7 +330,7 @@ export function useMarkdownWorkspace() {
     currentFile, folderRoot: readonly(folderRoot), content, tabs: tabItems, activeTabId: readonly(activeTabId),
     viewMode: readonly(viewMode), sidebarOpen: readonly(sidebarOpen), outlineOpen: readonly(outlineOpen),
     zenMode: readonly(zenMode), theme: readonly(theme), busy: readonly(busy), error: readonly(error), notice: readonly(notice),
-    document: renderedDocument, isDirty, canSave, hasFolder, newFile, openFile, openLaunchFile, openFolder, selectFile,
+    document: renderedDocument, isDirty, canSave, hasFolder, newFile, openFile, openLaunchFile, openFolder, selectFile, openLink,
     setActiveTab, closeTab, closeCurrentFile, closeFolder, save, updateContent, setViewMode, applySettings,
     toggleSidebar, toggleOutline, toggleZenMode,
   }

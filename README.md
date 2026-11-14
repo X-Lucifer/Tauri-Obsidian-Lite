@@ -39,6 +39,7 @@ Obsidian-Lite 使用 Rust、Tauri 2 与 Vue 3 构建，将原生文件系统能�
 - 支持围栏代码块与常见语言别名，使用 Highlight.js 进行语法高亮。
 - 代码块带有语言标记、行号与一键复制按钮。
 - 自动从标题生成右侧章节目录，点击即可定位到对应段落。
+- 预览中的内部链接按当前文档目录打开本地 Markdown 文件，支持相对路径、省略扩展名和标题锚点；重复打开会复用已有标签页，找不到文件时在应用内提示。
 - 自动处理 Front Matter、缩进内容和较宽表格，表格可横向滚动。
 - 允许文档内 HTML，同时使用 DOMPurify 清理渲染结果。
 - 外部链接通过系统默认浏览器安全打开。
@@ -166,6 +167,7 @@ Tauri 会根据 `src-tauri/tauri.conf.json` 自动执行 `pnpm dev`，并连接 
 
 ```powershell
 pnpm run type:check
+pnpm run test:links
 pnpm run build
 ```
 
