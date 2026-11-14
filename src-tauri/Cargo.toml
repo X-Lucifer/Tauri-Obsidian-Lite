@@ -1,6 +1,6 @@
 [package]
 name = "obsidian-lite"
-version = "1.0.0"
+version = "1.0.1"
 description = "Lightweight local Markdown reader and editor"
 authors = ["X Lucifer <x-lucifer@qq.com>"]
 edition = "2024"
