@@ -41,6 +41,7 @@ test('preview consumes local link clicks using the authored href, including nest
   }
   new Function('require', 'exports', compiled)((name) => {
     if (name === '@/composables/useMermaidDiagrams') return { useMermaidDiagrams() {} }
+    if (name === '@/composables/useMarkdownImages') return { useMarkdownImages() {} }
     if (name === '@/composables/useZoom') return { useZoom: () => ({ zoomLevel: { value: 1 }, handleZoomWheel() {} }) }
     if (name === '@/components/ZoomControls.vue') return { default: {} }
     assert.equal(name, 'vue')

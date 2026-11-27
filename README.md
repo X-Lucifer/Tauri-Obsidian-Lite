@@ -36,7 +36,8 @@ Obsidian-Lite 使用 Rust、Tauri 2 与 Vue 3 构建，将原生文件系统能�
 ### Markdown 渲染
 
 - 支持标题、段落、引用、链接、列表、任务列表、表格、删除线和自动链接识别。
-- 支持围栏代码块与常见语言别名，使用 Highlight.js 进行语法高亮。
+- 支持 SVG、PNG/APNG、JPEG/JFIF、GIF、WebP、BMP、ICO 和 AVIF 图片预览。可使用 Markdown 图片、HTML `<img>` 或 Obsidian 图片嵌入 `![[assets/image.svg|320]]`。本地相对路径优先从当前文档的目录查找，在文件夹工作区中也可从工作区根目录查找。单张本地图片最大 20 MiB。
+- 支持 JavaScript、TypeScript、CSS、HTML、JSON、Python、Shell、SQL、Go、Rust、C/C++、C# 等围栏代码块的语法高亮，包括引用和列表中的代码块。
 - 代码块带有语言标记、行号与一键复制按钮。
 - 自动从标题生成右侧章节目录，点击即可定位到对应段落。
 - 预览中的内部链接按当前文档目录打开本地 Markdown 文件，支持相对路径、省略扩展名和标题锚点；重复打开会复用已有标签页，找不到文件时在应用内提示。

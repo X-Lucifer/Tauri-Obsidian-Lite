@@ -1,7 +1,7 @@
 import { computed, readonly, shallowRef, watch } from 'vue'
 import type { AppSettings, DocumentTab, FileNode, OpenedFile, ThemeMode, ThemePreference, ViewMode } from '@/types'
 import { createMarkdownFile, getLaunchMarkdownFile, openExternalUrl, openMarkdownFile, openMarkdownFolder, readMarkdownFile, resolveMarkdownLink, saveMarkdownFile } from '@/services/native'
-import { loadMarkdownLanguages, renderMarkdown } from '@/utils/markdown'
+import { loadMarkdownLanguages, parseMarkdown, renderMarkdown } from '@/utils/markdown'
 import { isExternalLink, parseInternalLink } from '@/utils/links'
 import { fontStack } from '@/settings'
 
@@ -78,9 +78,14 @@ export function useMarkdownWorkspace() {
     content: activeTab.value.content,
   }))
   const content = computed(() => activeTab.value.content)
+  const currentFileFolder = computed(() => {
+    const root = folderRoot.value?.path
+    return root && isPathInsideFolder(activeTab.value.path, root) ? root : ''
+  })
+  const parsedDocument = computed(() => parseMarkdown(content.value))
   const renderedDocument = computed(() => {
     void highlightRevision.value
-    return renderMarkdown(content.value)
+    return renderMarkdown(parsedDocument.value)
   })
   const isDirty = computed(() => activeTab.value.content !== activeTab.value.savedContent)
   const canSave = computed(() => Boolean(activeTab.value.path))
@@ -97,10 +102,10 @@ export function useMarkdownWorkspace() {
     if (themePreference.value === 'system') setResolvedTheme(event.matches ? 'dark' : 'light')
   })
 
-  watch(content, async (source, _previousSource, onCleanup) => {
+  watch(parsedDocument, async (document, _previousDocument, onCleanup) => {
     let cancelled = false
     onCleanup(() => { cancelled = true })
-    if (await loadMarkdownLanguages(source) && !cancelled) highlightRevision.value += 1
+    if (await loadMarkdownLanguages(document) && !cancelled) highlightRevision.value += 1
   }, { immediate: true })
 
   function setResolvedTheme(value: ThemeMode) {
@@ -327,7 +332,7 @@ export function useMarkdownWorkspace() {
   }
 
   return {
-    currentFile, folderRoot: readonly(folderRoot), content, tabs: tabItems, activeTabId: readonly(activeTabId),
+    currentFile, currentFileFolder, folderRoot: readonly(folderRoot), content, tabs: tabItems, activeTabId: readonly(activeTabId),
     viewMode: readonly(viewMode), sidebarOpen: readonly(sidebarOpen), outlineOpen: readonly(outlineOpen),
     zenMode: readonly(zenMode), theme: readonly(theme), busy: readonly(busy), error: readonly(error), notice: readonly(notice),
     document: renderedDocument, isDirty, canSave, hasFolder, newFile, openFile, openLaunchFile, openFolder, selectFile, openLink,

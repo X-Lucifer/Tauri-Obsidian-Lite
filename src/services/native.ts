@@ -29,6 +29,8 @@ export async function openMarkdownFolder(): Promise<OpenedFolder | null> {
 
 export const readMarkdownFile = (path: string) => invoke<OpenedFile>('read_markdown_file', { path })
 export const resolveMarkdownLink = (sourcePath: string, target: string) => invoke<string>('resolve_markdown_link', { sourcePath, target })
+export const readMarkdownImage = (sourcePath: string, target: string, workspaceRoot: string) =>
+  invoke<string>('read_markdown_image', { sourcePath, target, workspaceRoot })
 export const saveMarkdownFile = (path: string, content: string) => invoke<void>('save_markdown_file', { path, content })
 export const getApplicationInfo = () => invoke<ApplicationInfo>('get_application_info')
 export const getSystemFonts = () => invoke<string[]>('get_system_fonts')

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import { useMermaidDiagrams } from '@/composables/useMermaidDiagrams'
+import { useMarkdownImages } from '@/composables/useMarkdownImages'
 import ZoomControls from '@/components/ZoomControls.vue'
 import { useZoom } from '@/composables/useZoom'
 import type { ScrollSyncPosition, ThemeMode } from '@/types'
 
-const props = defineProps<{ html: string; fileName: string; lineCount: number; theme: ThemeMode }>()
+const props = defineProps<{ html: string; fileName: string; filePath: string; folderPath: string; lineCount: number; theme: ThemeMode }>()
 const emit = defineEmits<{
   scrollPosition: [position: ScrollSyncPosition]
   openLink: [href: string]
@@ -113,6 +114,7 @@ useMermaidDiagrams(previewScroll, {
     if (lastExternalPosition) scrollToPosition(lastExternalPosition)
   },
 })
+useMarkdownImages(previewScroll, props)
 
 defineExpose({
   getScrollPosition: currentScrollPosition,
@@ -243,6 +245,7 @@ async function handlePreviewClick(event: MouseEvent) {
 .markdown-body :deep(.mermaid-error) { margin-bottom: .75rem; color: var(--danger); font-family: var(--font-ui); font-size: .75rem; text-align: left; }
 .markdown-body :deep(.mermaid-diagram.has-error) { border-color: color-mix(in srgb, var(--danger) 45%, var(--border-default)); }
 .markdown-body :deep(img) { max-width: 100%; border-radius: var(--radius-md); }
+.markdown-body :deep(img:not([height])) { height: auto; }
 .markdown-body :deep(hr) { margin: 2.5rem 0; border: 0; border-top: 1px solid var(--border-default); }
 .markdown-body :deep(.table-scroll) { width: 100%; margin: 1rem 0; overflow-x: auto; border: 1px solid var(--border-default); border-radius: var(--radius-md); }
 .markdown-body :deep(table) { width: 100%; min-width: 480px; border-collapse: collapse; font-family: var(--font-ui); font-size: .82rem; }
