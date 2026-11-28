@@ -29,7 +29,7 @@ pub struct OpenedFolder {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ApplicationInfo {
-    pub version: &'static str,
+    pub version: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

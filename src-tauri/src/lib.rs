@@ -57,9 +57,9 @@ async fn save_markdown_file(path: String, content: String) -> Result<(), String>
 }
 
 #[tauri::command]
-fn get_application_info() -> ApplicationInfo {
+fn get_application_info(app: tauri::AppHandle) -> ApplicationInfo {
     ApplicationInfo {
-        version: env!("CARGO_PKG_VERSION"),
+        version: app.package_info().version.to_string(),
     }
 }
 

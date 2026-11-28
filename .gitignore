@@ -3,5 +3,6 @@ dist/
 src-tauri/target/
 .cache/
 artifacts/
+.release-assets/
 *.log
 .agent
