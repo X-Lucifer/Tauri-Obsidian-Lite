@@ -43,9 +43,8 @@ if ($tag) {
         if ($LASTEXITCODE -ne 0) { throw "Cannot check whether $tag already exists." }
         if ($existingTag) {
             $tagCommit = git rev-parse --verify "refs/tags/${tag}^{commit}"
-            if ($LASTEXITCODE -ne 0 -or $tagCommit -cne $commit) {
-                throw "Tag $tag already points to a different commit."
-            }
+            if ($LASTEXITCODE -ne 0) { throw "Cannot resolve the commit for $tag." }
+            $commit = $tagCommit
         }
     }
 } else {

@@ -37,34 +37,33 @@ $tagCommit = Invoke-GitHub @('api', "repos/$repo/commits/tags/$Tag", '--jq', '.s
 if ($tagCommit -cne $Commit) { throw "Tag $Tag points to $tagCommit, but the installer was built from $Commit." }
 
 function Get-ReleaseForTag {
-    $matchingReleases = @(Invoke-GitHub @('api', "repos/$repo/releases?per_page=100", '--paginate',
-        '--jq', ".[] | select(.tag_name == `"$Tag`")"))
-    if ($matchingReleases.Count -gt 1) { throw "More than one release uses $Tag." }
-    if ($matchingReleases.Count -eq 1) { $matchingReleases[0] | ConvertFrom-Json }
+    # GitHub can list a draft under a temporary tag. The CLI also looks up its pending tag.
+    $PSNativeCommandUseErrorActionPreference = $false
+    $result = & gh release view $Tag --repo $repo --json 'isDraft,assets,url' 2>&1
+    $exitCode = $LASTEXITCODE
+    $response = ($result | ForEach-Object { [string]$_ }) -join [Environment]::NewLine
+    if ($exitCode -eq 0) { return $response | ConvertFrom-Json }
+    if ($response.Trim() -cmatch '\A(?:gh:\s*)?release not found\z') { return }
+    throw "Could not look up release $Tag (exit code $exitCode): $response"
 }
 
 $release = Get-ReleaseForTag
 if ($null -eq $release) {
-    Invoke-GitHub @('release', 'create', $Tag, '--repo', $repo, '--verify-tag', '--draft', '--title', $Tag, '--generate-notes') | Out-Null
-    $release = Get-ReleaseForTag
-    if ($null -eq $release) { throw "Draft for $Tag was not found after creation." }
+    # With an asset, the CLI uploads using the newly created draft's URL before publishing it.
+    Invoke-GitHub @('release', 'create', $Tag, $asset.FullName, '--repo', $repo, '--verify-tag',
+        '--title', $Tag, '--generate-notes') | Out-Null
+} else {
+    $existingAsset = $release.assets | Where-Object name -CEQ $asset.Name
+    if ($null -eq $existingAsset -or $existingAsset.state -ne 'uploaded' -or $existingAsset.size -le 0) {
+        $upload = @('release', 'upload', $Tag, $asset.FullName, '--repo', $repo)
+        if ($null -ne $existingAsset -and $release.isDraft) { $upload += '--clobber' }
+        Invoke-GitHub $upload | Out-Null
+    }
+    if ($release.isDraft) {
+        Invoke-GitHub @('release', 'edit', $Tag, '--repo', $repo, '--verify-tag', '--draft=false') | Out-Null
+    }
 }
 
-$existingAsset = $release.assets | Where-Object name -CEQ $asset.Name
-if ($null -eq $existingAsset -or $existingAsset.state -ne 'uploaded') {
-    $upload = @('release', 'upload', $Tag, $asset.FullName, '--repo', $repo)
-    if ($null -ne $existingAsset -and $release.draft) { $upload += '--clobber' }
-    Invoke-GitHub $upload | Out-Null
-}
-
-$release = Get-ReleaseForTag
-$uploadedAsset = $release.assets | Where-Object { $_.name -ceq $asset.Name -and $_.state -eq 'uploaded' -and $_.size -gt 0 }
-if ($null -eq $uploadedAsset) { throw "Installer upload did not complete for $Tag." }
-if ($release.draft) {
-    Invoke-GitHub @('release', 'edit', $Tag, '--repo', $repo, '--verify-tag', '--draft=false') | Out-Null
-}
-
-$release = Get-ReleaseForTag
-if ($release.draft) { throw "Release $Tag is still a draft." }
-"[$Tag]($($release.html_url))" >> $env:GITHUB_STEP_SUMMARY
-Write-Host "Published $($release.html_url)"
+$releaseUrl = "$env:GITHUB_SERVER_URL/$repo/releases/tag/$Tag"
+"[$Tag]($releaseUrl)" >> $env:GITHUB_STEP_SUMMARY
+Write-Host "Published $releaseUrl"

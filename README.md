@@ -233,7 +233,9 @@ git tag v1.0.2
 git push origin v1.0.2
 ```
 
-首次将工作流合入默认分支后，可在 **Actions → Release Windows x64 → Run workflow** 选择要发布的分支。填写 `tag` 可指定版本，GitHub 会在构建成功后为对应提交创建标签并发布。留空时，工作流优先复用该提交上符合条件的版本标签。需要创建新版本时，将 `src-tauri/tauri.conf.json` 的基准版本与已有稳定标签中的最高版本比较，按较高版本递增补丁号。
+首次将工作流合入默认分支后，可在 **Actions → Release Windows x64 → Run workflow** 选择分支。填写新 `tag` 时，工作流会构建所选分支的提交，构建成功后再创建标签并发布。留空时，工作流优先复用该提交上符合条件的版本标签。需要创建新版本时，将 `src-tauri/tauri.conf.json` 的基准版本与已有稳定标签中的最高版本比较，按较高版本递增补丁号。
+
+已有标签发布失败时，选择 `master` 并填写原 `tag`。工作流会用 `master` 上的发布流程重新构建原标签指向的提交，把安装包发布到同一版本。
 
 云端构建将同一个版本写入应用“关于”窗口、Windows 版本资源、NSIS 安装包和发布文件名。本地 `pnpm tauri build` 使用 `src-tauri/tauri.conf.json` 中的应用基准版本 `1.0.1`。
 
