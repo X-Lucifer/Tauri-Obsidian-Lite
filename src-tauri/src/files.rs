@@ -1,10 +1,13 @@
 use crate::models::{FileNode, OpenedFile, OpenedFolder};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use std::{
     fs,
+    io::{self, Read},
     path::{Component, Path, PathBuf},
 };
 
 const MAX_FILE_SIZE: u64 = 8 * 1024 * 1024;
+const MAX_IMAGE_SIZE: u64 = 20 * 1024 * 1024;
 
 fn markdown_extension(path: &Path) -> bool {
     path.extension()
@@ -110,6 +113,139 @@ pub fn resolve_markdown_link(source_path: &Path, target: &str) -> Result<String,
         }
     }
     Err(format!("未找到内部链接对应的 Markdown 文件：{target}"))
+}
+
+fn image_mime_type(path: &Path) -> Option<&'static str> {
+    match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "svg" => Some("image/svg+xml"),
+        "png" => Some("image/png"),
+        "apng" => Some("image/apng"),
+        "jpg" | "jpeg" | "jfif" => Some("image/jpeg"),
+        "gif" => Some("image/gif"),
+        "webp" => Some("image/webp"),
+        "bmp" => Some("image/bmp"),
+        "ico" => Some("image/x-icon"),
+        "avif" => Some("image/avif"),
+        _ => None,
+    }
+}
+
+fn is_local_disk_path(path: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        use std::path::Prefix;
+        matches!(
+            path.components().next(),
+            Some(Component::Prefix(prefix))
+                if path.is_absolute()
+                    && matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+        )
+    }
+    #[cfg(not(windows))]
+    {
+        path.is_absolute() && !path.to_string_lossy().starts_with("//")
+    }
+}
+
+fn read_image_bytes(path: &Path) -> io::Result<Vec<u8>> {
+    let resolved = fs::canonicalize(path)?;
+    if !is_local_disk_path(&resolved) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "图片必须位于本地磁盘",
+        ));
+    }
+    let metadata = fs::metadata(&resolved)?;
+    if !metadata.is_file() || metadata.len() > MAX_IMAGE_SIZE {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "图片须为不超过 20 MiB 的文件",
+        ));
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(resolved)?
+        .take(MAX_IMAGE_SIZE + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_IMAGE_SIZE {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "图片超过 20 MiB",
+        ));
+    }
+    Ok(bytes)
+}
+
+pub fn read_markdown_image(
+    source_path: &Path,
+    target: &str,
+    workspace_root: &Path,
+) -> Result<String, String> {
+    if !is_local_disk_path(source_path) || !markdown_extension(source_path) {
+        return Err("当前文档尚未关联本地文件".into());
+    }
+    let is_file_url = target
+        .as_bytes()
+        .get(..5)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"file:"));
+    let decoded = if is_file_url {
+        let url = tauri::Url::parse(target).map_err(|_| "本地图片 URL 无效")?;
+        if url.host_str().is_some() {
+            return Err("图片路径必须指向本地磁盘".into());
+        }
+        display_path(
+            &url.to_file_path()
+                .map_err(|_| "本地图片 URL 必须指定绝对路径")?,
+        )
+    } else {
+        decode_link_path(target)?
+    };
+    if decoded
+        .as_bytes()
+        .get(..2)
+        .is_some_and(|prefix| prefix.iter().all(|byte| matches!(byte, b'/' | b'\\')))
+    {
+        return Err("图片路径必须指向本地磁盘".into());
+    }
+    let target_path = Path::new(&decoded);
+    #[cfg(windows)]
+    if target_path.components().any(|component| {
+        matches!(component, Component::Normal(name) if name.to_string_lossy().contains(':'))
+    }) {
+        return Err("图片路径无效".into());
+    }
+    let mime = image_mime_type(target_path).ok_or("不支持的图片格式")?;
+    let source_directory = source_path.parent().ok_or("无法定位文档所在目录")?;
+    let workspace = is_local_disk_path(workspace_root).then_some(workspace_root);
+    let mut paths = Vec::with_capacity(2);
+    if let Some(root) = workspace.filter(|_| !is_file_url && decoded.starts_with('/')) {
+        let rooted = normalize_link_path(target_path);
+        let relative = rooted.components().skip(1).collect::<PathBuf>();
+        paths.push(root.join(relative));
+    } else if is_local_disk_path(target_path) {
+        paths.push(target_path.to_path_buf());
+    } else if target_path.has_root()
+        || matches!(target_path.components().next(), Some(Component::Prefix(_)))
+    {
+        return Err("图片路径必须指向本地磁盘".into());
+    } else {
+        paths.push(source_directory.join(target_path));
+        if let Some(root) = workspace.filter(|root| *root != source_directory) {
+            let path = normalize_link_path(&root.join(target_path));
+            if path.starts_with(root) {
+                paths.push(path);
+            }
+        }
+    }
+
+    for path in paths {
+        let path = normalize_link_path(&path);
+        match read_image_bytes(&path) {
+            Ok(bytes) => return Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes))),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("无法读取本地图片：{error}")),
+        }
+    }
+    Err(format!("未找到本地图片：{target}"))
 }
 
 pub fn read_markdown(path: &Path) -> Result<OpenedFile, String> {
@@ -274,6 +410,62 @@ mod tests {
         assert!(markdown_extension(Path::new("note.markdown")));
         assert!(markdown_extension(Path::new("note.mdx")));
         assert!(!markdown_extension(Path::new("note.txt")));
+    }
+
+    #[test]
+    fn read_images_from_document_and_workspace_paths() {
+        let folder = TestFolder::new();
+        folder.write("notes/current.md");
+        folder.write("notes/local/图 #1.SVG");
+        folder.write("assets/picture.JPG");
+        let source = folder.0.join("notes/current.md");
+
+        let expected_svg = format!(
+            "data:image/svg+xml;base64,{}",
+            STANDARD.encode("# Link target")
+        );
+        let expected_jpg = format!(
+            "data:image/jpeg;base64,{}",
+            STANDARD.encode("# Link target")
+        );
+        assert_eq!(
+            read_markdown_image(&source, "local/图%20%231.SVG", &folder.0).unwrap(),
+            expected_svg,
+        );
+        let file_url = tauri::Url::from_file_path(folder.0.join("notes/local/图 #1.SVG")).unwrap();
+        assert_eq!(
+            read_markdown_image(&source, file_url.as_str(), &folder.0).unwrap(),
+            expected_svg
+        );
+        for path in [
+            "../assets/picture.JPG",
+            "assets/picture.JPG",
+            "/assets/picture.JPG",
+        ] {
+            assert_eq!(
+                read_markdown_image(&source, path, &folder.0).unwrap(),
+                expected_jpg
+            );
+        }
+        assert!(read_markdown_image(&source, "current.md", &folder.0).is_err());
+        assert!(read_markdown_image(&source, "missing.png", &folder.0).is_err());
+        assert!(read_markdown_image(&source, "%2f%2fhost/share/image.png", &folder.0).is_err());
+        assert!(read_markdown_image(Path::new(""), "assets/picture.JPG", &folder.0).is_err());
+    }
+
+    #[test]
+    fn refuse_non_file_and_oversized_images() {
+        let folder = TestFolder::new();
+        folder.write("current.md");
+        let source = folder.0.join("current.md");
+        fs::create_dir(folder.0.join("directory.png")).unwrap();
+        fs::File::create(folder.0.join("large.png"))
+            .unwrap()
+            .set_len(MAX_IMAGE_SIZE + 1)
+            .unwrap();
+        for target in ["directory.png", "large.png"] {
+            assert!(read_markdown_image(&source, target, &folder.0).is_err());
+        }
     }
 
     #[test]

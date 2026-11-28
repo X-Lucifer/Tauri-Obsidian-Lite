@@ -2264,6 +2264,7 @@ dependencies = [
 name = "obsidian-lite"
 version = "1.0.1"
 dependencies = [
+ "base64 0.22.1",
  "dirs",
  "serde",
  "tauri",

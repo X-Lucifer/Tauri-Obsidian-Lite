@@ -36,7 +36,8 @@ Obsidian-Lite 使用 Rust、Tauri 2 与 Vue 3 构建，将原生文件系统能�
 ### Markdown 渲染
 
 - 支持标题、段落、引用、链接、列表、任务列表、表格、删除线和自动链接识别。
-- 支持围栏代码块与常见语言别名，使用 Highlight.js 进行语法高亮。
+- 支持 SVG、PNG/APNG、JPEG/JFIF、GIF、WebP、BMP、ICO 和 AVIF 图片预览。可使用 Markdown 图片、HTML `<img>` 或 Obsidian 图片嵌入 `![[assets/image.svg|320]]`。本地相对路径优先从当前文档的目录查找，在文件夹工作区中也可从工作区根目录查找。单张本地图片最大 20 MiB。
+- 支持 JavaScript、TypeScript、CSS、HTML、JSON、Python、Shell、SQL、Go、Rust、C/C++、C# 等围栏代码块的语法高亮，包括引用和列表中的代码块。
 - 代码块带有语言标记、行号与一键复制按钮。
 - 自动从标题生成右侧章节目录，点击即可定位到对应段落。
 - 预览中的内部链接按当前文档目录打开本地 Markdown 文件，支持相对路径、省略扩展名和标题锚点；重复打开会复用已有标签页，找不到文件时在应用内提示。
@@ -97,7 +98,7 @@ Obsidian-Lite 使用 Rust、Tauri 2 与 Vue 3 构建，将原生文件系统能�
 
 | 层级 | 技术 | 用途 |
 | --- | --- | --- |
-| 桌面运行时 | Rust 2024、Tauri 2 | 原生窗口、文件系统和前后端桥接 |
+| 桌面运行时 | Rust（2024 Edition）、Tauri 2.11.5 | 原生窗口、文件系统和前后端桥接 |
 | 前端 | Vue 3、TypeScript、Vite | 界面与工作区状态管理 |
 | 编辑器 | CodeMirror 6 | Markdown 编辑、查找替换与快捷编辑 |
 | Markdown | markdown-it | Markdown 解析与 HTML 渲染 |
@@ -144,10 +145,12 @@ Release 构建会将 `dist` 中的前端资源打包进桌面应用，运行时�
 ### 环境要求
 
 - Windows 10 或 Windows 11
-- Node.js 与 pnpm
+- Node.js 24 与 pnpm 11.9.0（与 GitHub Actions 一致）
 - Rust stable 工具链
 - Microsoft C++ Build Tools
 - Microsoft Edge WebView2 Runtime
+
+项目通过 `pnpm-lock.yaml` 锁定 Tauri CLI 2.11.4 和 JavaScript API 2.11.1。
 
 安装依赖：
 
@@ -221,31 +224,18 @@ NSIS 安装程序具有以下特性：
 
 ## 版本更新与发布
 
-发布新版本时，需要同步修改以下三个版本号，三处均使用语义化版本格式：
+GitHub Actions 的 **Release Windows x64** 工作流会运行测试、构建 NSIS 安装包，并将 `Tauri-Obsidian-Lite_<version>_windows-x64-setup.exe` 发布到仓库的 **Releases**。普通分支推送用于更新代码，推送版本标签或手动运行工作流时才会发布。
 
-```text
-package.json                 前端项目版本
-src-tauri\Cargo.toml         Rust 程序及“关于”窗口版本
-src-tauri\tauri.conf.json    Tauri 应用与 NSIS 安装包版本
-```
-
-例如发布修复版本时，将三处 `1.0.0` 同步更新为 `1.0.1`。版本号建议遵循：
-
-- 修复问题：`1.0.0` → `1.0.1`
-- 新增兼容功能：`1.0.0` → `1.1.0`
-- 包含不兼容改动：`1.0.0` → `2.0.0`
-
-修改完成后执行完整验证和构建：
+指定版本时，将 `vX.Y.Z` 标签指向包含发布工作流的目标提交并推送标签，例如：
 
 ```powershell
-pnpm run type:check
-cargo test --manifest-path .\src-tauri\Cargo.toml
-pnpm tauri build
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
-自定义 `src-tauri/windows/installer.nsi` 使用 Tauri 注入的版本变量，无需手动修改模板中的版本号。版本号升高后，运行新版安装包即可进入覆盖升级流程。
+首次将工作流合入默认分支后，可在 **Actions → Release Windows x64 → Run workflow** 选择要发布的分支。填写 `tag` 可指定版本，GitHub 会在构建成功后为对应提交创建标签并发布。留空时，工作流优先复用该提交上符合条件的版本标签。需要创建新版本时，将 `src-tauri/tauri.conf.json` 的基准版本与已有稳定标签中的最高版本比较，按较高版本递增补丁号。
 
-重新构建安装包不会自动推送给已安装用户。如果需要应用内检查、下载和安装新版本，需要另外接入并配置 Tauri Updater。
+云端构建将同一个版本写入应用“关于”窗口、Windows 版本资源、NSIS 安装包和发布文件名。本地 `pnpm tauri build` 使用 `src-tauri/tauri.conf.json` 中的应用基准版本 `1.0.1`。
 
 ## 当前边界
 

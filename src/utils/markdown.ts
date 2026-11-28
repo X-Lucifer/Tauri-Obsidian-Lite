@@ -5,6 +5,7 @@ import Token from 'markdown-it/lib/token.mjs'
 import type { LanguageFn } from 'highlight.js'
 import type { HeadingItem } from '@/types'
 import { isExternalLink } from '@/utils/links'
+import { enableMarkdownImageEmbeds, prepareMarkdownImages } from '@/utils/markdownImages'
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character] ?? character)
@@ -13,11 +14,11 @@ function escapeHtml(value: string): string {
 const taskListMarker = /^\[([ xX])\]\s+/
 
 const languageAliases: Record<string, string> = {
-  bat: 'dos', c: 'c', cc: 'cpp', cmd: 'dos', cs: 'csharp', docker: 'dockerfile', dotnet: 'csharp',
-  fs: 'fsharp', golang: 'go', hs: 'haskell', java: 'java', jsx: 'javascript',
+  bat: 'dos', 'c++': 'cpp', 'c#': 'csharp', cc: 'cpp', cmd: 'dos', console: 'shell', cs: 'csharp', docker: 'dockerfile', dotnet: 'csharp',
+  'f#': 'fsharp', fs: 'fsharp', golang: 'go', hs: 'haskell', java: 'java', jsx: 'javascript',
   htm: 'xml', html: 'xml', js: 'javascript', kt: 'kotlin', ps1: 'powershell',
-  py: 'python', rb: 'ruby', rs: 'rust', shell: 'bash', sh: 'bash', svg: 'xml',
-  ts: 'typescript', tsx: 'typescript', vue: 'xml', yml: 'yaml', zsh: 'bash',
+  py: 'python', rb: 'ruby', rs: 'rust', shell: 'bash', 'shell-session': 'shell', sh: 'bash', svg: 'xml',
+  text: 'plaintext', ts: 'typescript', tsx: 'typescript', vue: 'xml', yml: 'yaml', zsh: 'bash',
 }
 
 type LanguageModule = { default: LanguageFn }
@@ -34,16 +35,13 @@ const languageLoaders = new Map(
 const languagePromises = new Map<string, Promise<boolean>>()
 
 function resolveLanguage(language: string): string {
-  const normalized = language.trim().toLowerCase()
-  return languageAliases[normalized] ?? normalized
+  return Object.hasOwn(languageAliases, language) ? languageAliases[language] : language
 }
 
-async function loadLanguage(language: string): Promise<boolean> {
-  const resolvedLanguage = resolveLanguage(language)
-  if (!resolvedLanguage || hl.getLanguage(resolvedLanguage)) return false
-
+async function loadLanguage(resolvedLanguage: string): Promise<boolean> {
   const existing = languagePromises.get(resolvedLanguage)
   if (existing) return existing
+  if (hl.getLanguage(resolvedLanguage)) return false
 
   const loader = languageLoaders.get(resolvedLanguage)
   if (!loader) return false
@@ -54,16 +52,28 @@ async function loadLanguage(language: string): Promise<boolean> {
       return true
     })
     .catch(() => false)
+    .finally(() => languagePromises.delete(resolvedLanguage))
   languagePromises.set(resolvedLanguage, promise)
   return promise
 }
 
-export async function loadMarkdownLanguages(source: string): Promise<boolean> {
+function fenceLanguage(info: string): string {
+  return info.trim().split(/\s+/, 1)[0].toLowerCase()
+}
+
+export async function loadMarkdownLanguages(document: ReturnType<typeof parseMarkdown>): Promise<boolean> {
   const languages = new Set<string>()
-  const fencePattern = /^ {0,3}(?:`{3,}|~{3,})\s*([^\s`~]+)/gm
-  for (const match of source.matchAll(fencePattern)) {
-    if (match[1].toLowerCase() !== 'mermaid') languages.add(match[1])
+  for (const token of document.tokens) {
+    if (token.type !== 'fence') continue
+    const language = fenceLanguage(token.info)
+    if (language && language !== 'mermaid') languages.add(resolveLanguage(language))
+    if (language === 'jsx' || language === 'tsx') languages.add('xml')
   }
+  if (languages.has('xml')) {
+    languages.add('css')
+    languages.add('javascript')
+  }
+  if (languages.has('shell')) languages.add('bash')
   const loaded = await Promise.all([...languages].map(loadLanguage))
   return loaded.some(Boolean)
 }
@@ -76,6 +86,7 @@ const md: MarkdownIt = new MarkdownIt({
 })
 
 md.enable(['table', 'strikethrough'])
+enableMarkdownImageEmbeds(md)
 md.renderer.rules.table_open = (tokens: Token[], index: number) => {
   const attributes = tokens[index].attrs
     ?.map(([name, value]) => ` ${escapeHtml(name)}="${escapeHtml(value)}"`)
@@ -92,7 +103,7 @@ function renderMermaidBlock(code: string, sourceLine?: number): string {
 }
 
 function renderCodeBlock(code: string, info: string, sourceLine?: number): string {
-  const requestedLanguage = info.trim().split(/\s+/, 1)[0]?.toLowerCase() ?? ''
+  const requestedLanguage = fenceLanguage(info)
   if (requestedLanguage === 'mermaid') return renderMermaidBlock(code, sourceLine)
 
   const resolvedLanguage = resolveLanguage(requestedLanguage)
@@ -287,9 +298,10 @@ function normalizeMarkdownSource(source: string): NormalizedMarkdown {
   return normalizeLooseTables(stripFrontMatter(document))
 }
 
-export function renderMarkdown(source: string): { html: string; headings: HeadingItem[] } {
+export function parseMarkdown(source: string) {
   const normalized = normalizeMarkdownSource(source)
-  const tokens = md.parse(normalized.source, {})
+  const env = {}
+  const tokens = md.parse(normalized.source, env)
   const headings: HeadingItem[] = []
   const used = new Map<string, number>()
 
@@ -305,10 +317,14 @@ export function renderMarkdown(source: string): { html: string; headings: Headin
     headings.push({ id, text, level: Number(token.tag.slice(1)) })
   })
 
+  return { tokens, env, headings }
+}
+
+export function renderMarkdown(document: ReturnType<typeof parseMarkdown>): { html: string; headings: HeadingItem[] } {
   return {
-    html: DOMPurify.sanitize(md.renderer.render(tokens, md.options, {}), {
+    html: DOMPurify.sanitize(prepareMarkdownImages(md.renderer.render(document.tokens, md.options, document.env)), {
       ADD_ATTR: ['target', 'data-source-line'],
     }),
-    headings,
+    headings: document.headings,
   }
 }
